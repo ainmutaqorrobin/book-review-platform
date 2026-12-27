@@ -30,7 +30,7 @@ export type EnvironmentStatusEntry = {
 
 export const DEFAULT_ALLOWED_ORIGINS = [
   "http://localhost:3000",
-  "https://book-review.mutaqorrobin.online",
+  "https://book-review.robin.my",
 ];
 
 const ENV_DEFINITIONS: EnvDefinition[] = [
