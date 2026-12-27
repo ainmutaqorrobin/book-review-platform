@@ -107,7 +107,7 @@ Notes:
 
 ## Production Deployment
 
-Production uses prebuilt Docker Hub images and `docker-compose.production.yml`. The VPS does not need a full repository checkout; GitHub Actions builds and pushes images, then deploys with the production compose file and server-local `.env.production`.
+Production uses prebuilt Docker Hub images and `docker-compose.production.yml`. The VPS does not need a full repository checkout; GitHub Actions builds and pushes images, then deploys with the production compose file and server-local `.env`.
 
 Images built by CI:
 
@@ -119,6 +119,6 @@ The VPS runtime includes PostgreSQL, Redis, the backend API, the backend worker,
 ## Environment Files
 
 - `.env.example`: local development defaults.
-- `.env.production.example`: production template for the VPS `.env.production`.
+- `.env.production.example`: production template for the VPS `.env`.
 
 Keep real secrets out of git.
