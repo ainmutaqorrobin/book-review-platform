@@ -182,6 +182,82 @@ describe("Auth and RBAC", () => {
     expect(response.body.message).toMatch(/sign in to view your books/i);
   });
 
+  it("sorts books by newest unless another sort is requested", async () => {
+    mockQuery.mockResolvedValue({ rows: [{ total: 0 }] });
+
+    await request(app).get("/books");
+    await request(app).get("/books?sort=rating");
+    await request(app).get("/books?sort=title");
+
+    expect(mockQuery.mock.calls[1]?.[0]).toContain(
+      "ORDER BY b.created_at DESC",
+    );
+    expect(mockQuery.mock.calls[3]?.[0]).toContain(
+      "ORDER BY r.average_rating DESC NULLS LAST, r.review_count DESC",
+    );
+    expect(mockQuery.mock.calls[5]?.[0]).toContain("ORDER BY LOWER(b.title)");
+  });
+
+  it.each(["oldest", "title;DROP TABLE books", "constructor"])(
+    "rejects the unknown sort value %s",
+    async (sort) => {
+      const response = await request(app).get("/books").query({ sort });
+
+      expect(response.status).toBe(400);
+      expect(mockQuery).not.toHaveBeenCalled();
+    },
+  );
+
+  it("rejects a repeated sort param", async () => {
+    const response = await request(app).get("/books?sort=title&sort=evil");
+
+    expect(response.status).toBe(400);
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+
+  it("returns ratings with a listed book, including unrated ones", async () => {
+    mockQuery
+      .mockResolvedValueOnce({ rows: [{ total: 2 }] })
+      .mockResolvedValueOnce({
+        rows: [
+          { id: 1, title: "Rated", average_rating: 4.5, review_count: 2 },
+          { id: 2, title: "Unrated", average_rating: null, review_count: 0 },
+        ],
+      });
+
+    const response = await request(app).get("/books?sort=rating");
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.items).toMatchObject([
+      { average_rating: 4.5, review_count: 2 },
+      { average_rating: null, review_count: 0 },
+    ]);
+  });
+
+  it("returns the rating distribution with a single book", async () => {
+    const distribution = { 1: 0, 2: 0, 3: 0, 4: 1, 5: 1 };
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          id: 1,
+          title: "Rated",
+          average_rating: 4.5,
+          review_count: 2,
+          rating_distribution: distribution,
+        },
+      ],
+    });
+
+    const response = await request(app).get("/books/1");
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toMatchObject({
+      average_rating: 4.5,
+      review_count: 2,
+      rating_distribution: distribution,
+    });
+  });
+
   it("rejects invalid book pagination params", async () => {
     const response = await request(app).get("/books?page=0&limit=99");
 
