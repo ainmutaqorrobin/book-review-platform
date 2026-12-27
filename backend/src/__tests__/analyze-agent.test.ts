@@ -127,4 +127,60 @@ describe("enrichReviewText", () => {
       });
     },
   );
+
+  it("reports the provider's own error when it fails mid-stream", async () => {
+    vi.stubEnv("OPENAI_API_KEY", "test-key");
+    const error = {
+      type: "insufficient_quota",
+      code: "credit_balance_exhausted",
+      message: "You have no credits remaining.",
+      param: null,
+    };
+    fetchMock.mockImplementation(async () =>
+      toEventStream([
+        {
+          type: "response.created",
+          sequence_number: 0,
+          response: { id: "r1", created_at: 1, model: "test" },
+        },
+        { type: "error", sequence_number: 1, error },
+        {
+          type: "response.failed",
+          sequence_number: 2,
+          response: { id: "r1", status: "failed", error },
+        },
+      ]),
+    );
+
+    const { enrichReviewText } = await import("../mastra/agents/analyze-agent");
+
+    await expect(enrichReviewText("A useful book.")).rejects.toThrow(
+      "You have no credits remaining.",
+    );
+  });
+
+  it("says so when the reply has no text", async () => {
+    vi.stubEnv("OPENAI_API_KEY", "test-key");
+    fetchMock.mockImplementation(async () =>
+      toEventStream([
+        {
+          type: "response.created",
+          response: { id: "r1", created_at: 1, model: "test" },
+        },
+        {
+          type: "response.incomplete",
+          response: {
+            incomplete_details: { reason: "max_output_tokens" },
+            usage: { input_tokens: 5, output_tokens: 5 },
+          },
+        },
+      ]),
+    );
+
+    const { enrichReviewText } = await import("../mastra/agents/analyze-agent");
+
+    await expect(enrichReviewText("A useful book.")).rejects.toThrow(
+      "AI provider returned no text (finish reason: length)",
+    );
+  });
 });

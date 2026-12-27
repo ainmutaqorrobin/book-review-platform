@@ -35,6 +35,13 @@ JSON Response:`;
       // Mastra sends temperature 0 by default, which newer reasoning models reject.
       modelSettings: { temperature: undefined },
     });
+
+    if (!response.text.trim()) {
+      throw new Error(
+        `AI provider returned no text (finish reason: ${response.finishReason ?? "unknown"})`,
+      );
+    }
+
     const parsed = JSON.parse(
       stripMarkdownCodeFence(response.text.trim()),
     ) as Partial<ReviewEnrichmentResult>;
