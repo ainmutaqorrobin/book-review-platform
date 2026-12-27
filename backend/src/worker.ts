@@ -2,6 +2,7 @@ import { Worker } from "bullmq";
 import {
   assertRequiredEnvironment,
   getAiEnrichmentConcurrency,
+  getAiEnrichmentModel,
   getEnvironmentDiagnostics,
 } from "./config/env";
 import { ensureDatabaseSchema } from "./config/ensureSchema";
@@ -83,6 +84,7 @@ await worker.waitUntilReady();
 logger.info(
   {
     concurrency: getAiEnrichmentConcurrency(),
+    model: getAiEnrichmentModel(),
     queue: REVIEW_ENRICHMENT_QUEUE_NAME,
   },
   "Review enrichment worker started",

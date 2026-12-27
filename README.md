@@ -59,7 +59,7 @@ If Redis enqueueing fails after the review is saved, the review is preserved and
    cp .env.example .env
    ```
 
-2. Fill required secrets in `.env`:
+2. Fill required secrets in `.env`. Review summaries need only one of the two AI keys:
 
    ```text
    OPENAI_API_KEY=...
@@ -87,6 +87,7 @@ Useful commands:
 docker compose exec backend npm run seed
 docker compose exec backend npm run env:check
 npm run queue:status
+docker compose exec backend npm run queue:retry-failed # rerun failed AI summaries
 docker compose down
 ```
 

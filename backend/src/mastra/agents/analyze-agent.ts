@@ -1,9 +1,10 @@
 import { Agent } from "@mastra/core/agent";
+import { getAiEnrichmentModel } from "../../config/env";
 import { logger } from "../../services/logger";
 
 export const analyzeAgents = new Agent({
   name: "analyze-agent",
-  model: "openai/gpt-5.2-codex",
+  model: getAiEnrichmentModel(),
   instructions: "You are now an expert analyzer",
 });
 

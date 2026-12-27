@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   assertRequiredEnvironment,
   collectEnvironmentStatus,
+  getAiEnrichmentModel,
 } from "../config/env";
 
 describe("environment configuration", () => {
@@ -42,6 +43,44 @@ describe("environment configuration", () => {
 
     expect(() => assertRequiredEnvironment(entries)).toThrow(
       /DATABASE_URL is required/i,
+    );
+  });
+});
+
+describe("AI enrichment model", () => {
+  const getModel = (env: Record<string, string>) =>
+    getAiEnrichmentModel(env as unknown as NodeJS.ProcessEnv);
+
+  it.each([
+    [{ OPENAI_API_KEY: "sk-test" }, "openai/gpt-6-luna"],
+    [{ ANTHROPIC_API_KEY: "sk-ant" }, "anthropic/claude-haiku-5-5"],
+    [
+      { OPENAI_API_KEY: "sk-test", ANTHROPIC_API_KEY: "sk-ant" },
+      "openai/gpt-6-luna",
+    ],
+    [
+      {
+        OPENAI_API_KEY: "your_openai_secret_key",
+        ANTHROPIC_API_KEY: "sk-ant",
+      },
+      "anthropic/claude-haiku-5-5",
+    ],
+  ])("picks a model the available key can use: %o", (env, expected) => {
+    expect(getModel(env)).toBe(expected);
+  });
+
+  it("prefers the configured model", () => {
+    expect(
+      getModel({
+        AI_ENRICHMENT_MODEL: "openai/other-model",
+        ANTHROPIC_API_KEY: "sk-ant",
+      }),
+    ).toBe("openai/other-model");
+  });
+
+  it("rejects a model without a provider", () => {
+    expect(() => getModel({ AI_ENRICHMENT_MODEL: "gpt-6-luna" })).toThrow(
+      /provider\/model/,
     );
   });
 });
