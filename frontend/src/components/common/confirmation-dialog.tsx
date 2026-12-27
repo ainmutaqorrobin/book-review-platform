@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useState } from "react";
+import { MouseEvent, useState } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -10,53 +10,62 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Spinner } from "@/components/ui/spinner";
 
 interface ConfirmationDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   title: string;
-  description?: string;
+  description: string;
   actionText: string;
-  onConfirm: () => Promise<void> | void;
-  children: ReactNode;
+  /** Resolve to false to keep the dialog open, for example after an error. */
+  onConfirm: () => Promise<boolean>;
 }
 
 export default function ConfirmationDialog({
+  open,
+  onOpenChange,
   title,
   description,
   actionText,
   onConfirm,
-  children,
 }: ConfirmationDialogProps) {
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleAction = async () => {
+  const handleAction = async (event: MouseEvent) => {
+    // The action closes the dialog by default, which would hide the progress.
+    event.preventDefault();
+    setIsLoading(true);
+
     try {
-      setIsLoading(true);
-      await onConfirm();
+      if (await onConfirm()) {
+        onOpenChange(false);
+      }
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <AlertDialog>
-      <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
+    <AlertDialog
+      open={open}
+      onOpenChange={(nextOpen) => !isLoading && onOpenChange(nextOpen)}
+    >
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
-          {description && (
-            <AlertDialogDescription>{description}</AlertDialogDescription>
-          )}
+          <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isLoading}>Cancel</AlertDialogCancel>
           <AlertDialogAction
             onClick={handleAction}
             disabled={isLoading}
-            className="bg-destructive text-white hover:bg-destructive/90"
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
-            {isLoading ? "Processing\u2026" : actionText}
+            {isLoading && <Spinner />}
+            {actionText}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

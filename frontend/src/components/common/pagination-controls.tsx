@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface PaginationControlsProps {
@@ -53,54 +54,57 @@ export default function PaginationControls({
   return (
     <nav
       aria-label="Books pagination"
-      className="flex flex-wrap items-center justify-center gap-2"
+      className="flex items-center justify-center gap-1"
     >
       <Button
         type="button"
-        variant="outline"
-        className="h-10 rounded-full border-stone-300 bg-white px-4 text-stone-700 hover:border-stone-500 hover:bg-stone-50"
+        variant="ghost"
         disabled={disabled || currentPage <= 1}
         onClick={() => onPageChange(currentPage - 1)}
       >
+        <ChevronLeft aria-hidden="true" />
         Previous
       </Button>
 
-      {visiblePages.map((item, index) =>
-        item === "ellipsis" ? (
-          <span
-            key={`ellipsis-${index}`}
-            className="px-2 text-sm text-stone-500"
-            aria-hidden="true"
-          >
-            ...
-          </span>
-        ) : (
-          <Button
-            key={item}
-            type="button"
-            variant={item === currentPage ? "default" : "outline"}
-            className={
-              item === currentPage
-                ? "h-10 min-w-10 rounded-full bg-stone-900 px-4 text-stone-50 hover:bg-stone-800"
-                : "h-10 min-w-10 rounded-full border-stone-300 bg-white px-4 text-stone-700 hover:border-stone-500 hover:bg-stone-50"
-            }
-            disabled={disabled}
-            aria-current={item === currentPage ? "page" : undefined}
-            onClick={() => onPageChange(item)}
-          >
-            {item}
-          </Button>
-        ),
-      )}
+      <p className="px-2 text-sm text-muted-foreground sm:hidden">
+        {currentPage} of {totalPages}
+      </p>
+
+      <div className="hidden items-center gap-1 sm:flex">
+        {visiblePages.map((item, index) =>
+          item === "ellipsis" ? (
+            <span
+              key={`ellipsis-${index}`}
+              className="px-2 text-muted-foreground"
+              aria-hidden="true"
+            >
+              …
+            </span>
+          ) : (
+            <Button
+              key={item}
+              type="button"
+              variant={item === currentPage ? "secondary" : "ghost"}
+              size="icon"
+              disabled={disabled}
+              aria-label={`Page ${item}`}
+              aria-current={item === currentPage ? "page" : undefined}
+              onClick={() => onPageChange(item)}
+            >
+              {item}
+            </Button>
+          ),
+        )}
+      </div>
 
       <Button
         type="button"
-        variant="outline"
-        className="h-10 rounded-full border-stone-300 bg-white px-4 text-stone-700 hover:border-stone-500 hover:bg-stone-50"
+        variant="ghost"
         disabled={disabled || currentPage >= totalPages}
         onClick={() => onPageChange(currentPage + 1)}
       >
         Next
+        <ChevronRight aria-hidden="true" />
       </Button>
     </nav>
   );
