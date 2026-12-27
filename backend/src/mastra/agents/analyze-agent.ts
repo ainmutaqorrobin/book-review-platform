@@ -31,7 +31,10 @@ export async function enrichReviewText(text: string) {
 
 JSON Response:`;
 
-    const response = await analyzeAgents.generate(prompt);
+    const response = await analyzeAgents.generate(prompt, {
+      // Mastra sends temperature 0 by default, which newer reasoning models reject.
+      modelSettings: { temperature: undefined },
+    });
     const parsed = JSON.parse(
       stripMarkdownCodeFence(response.text.trim()),
     ) as Partial<ReviewEnrichmentResult>;
