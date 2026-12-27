@@ -12,6 +12,7 @@
     "worker": "node dist/worker.js",
     "env:check": "tsx src/scripts/checkEnv.ts",
     "queue:status": "tsx src/scripts/queueStatus.ts",
+    "queue:retry-failed": "tsx src/scripts/retryFailedEnrichment.ts",
     "test": "vitest run",
     "seed": "node scripts/seed.mjs"
   },

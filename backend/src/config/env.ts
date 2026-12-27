@@ -107,6 +107,12 @@ const ENV_DEFINITIONS: EnvDefinition[] = [
     defaultValue: "300",
   },
   {
+    name: "AI_ENRICHMENT_MODEL",
+    requirement: "optional",
+    description:
+      "Model for AI review enrichment as provider/model, chosen from the available key when unset",
+  },
+  {
     name: "AI_ENRICHMENT_CONCURRENCY",
     requirement: "optional",
     description: "Concurrent AI review enrichment jobs processed by the worker",
@@ -354,6 +360,35 @@ export function getReviewRateLimitWindowMs() {
 
 export function getReviewRateLimitMax() {
   return parseNumberEnv("REVIEW_RATE_LIMIT_MAX", 300);
+}
+
+const DEFAULT_OPENAI_MODEL = "openai/gpt-6-luna";
+const DEFAULT_ANTHROPIC_MODEL = "anthropic/claude-haiku-5-5";
+
+function hasApiKey(name: string, env: NodeJS.ProcessEnv) {
+  const value = getTrimmedValue(name, env);
+
+  // .env.example ships "your_..." values, which often stay for unused providers.
+  return value !== undefined && !value.startsWith("your_");
+}
+
+export function getAiEnrichmentModel(
+  env: NodeJS.ProcessEnv = process.env,
+): `${string}/${string}` {
+  const configuredModel = getTrimmedValue("AI_ENRICHMENT_MODEL", env);
+
+  if (configuredModel) {
+    if (!/^[^/\s]+\/\S+$/.test(configuredModel)) {
+      throw new Error("AI_ENRICHMENT_MODEL must look like provider/model");
+    }
+
+    return configuredModel as `${string}/${string}`;
+  }
+
+  const onlyHasAnthropicKey =
+    hasApiKey("ANTHROPIC_API_KEY", env) && !hasApiKey("OPENAI_API_KEY", env);
+
+  return onlyHasAnthropicKey ? DEFAULT_ANTHROPIC_MODEL : DEFAULT_OPENAI_MODEL;
 }
 
 export function getAiEnrichmentConcurrency() {
