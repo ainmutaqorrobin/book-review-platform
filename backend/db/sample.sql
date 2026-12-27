@@ -11,121 +11,121 @@ WITH inserted_books AS (
             'Clean Code',
             'Robert C. Martin',
             'A practical guide to writing readable, maintainable software.',
-            'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=900&q=80'
+            'https://covers.openlibrary.org/b/isbn/9780132350884-L.jpg?default=false'
         ),
         (
             'The Pragmatic Programmer',
             'Andrew Hunt & David Thomas',
             'A classic book on practical habits, mindset, and long-term craft.',
-            'https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=900&q=80'
+            'https://covers.openlibrary.org/b/isbn/9780135957059-L.jpg?default=false'
         ),
         (
             'Refactoring',
             'Martin Fowler',
             'Patterns and techniques for improving existing code safely.',
-            'https://images.unsplash.com/photo-1516979187457-637abb4f9353?auto=format&fit=crop&w=900&q=80'
+            'https://covers.openlibrary.org/b/isbn/9780134757599-L.jpg?default=false'
         ),
         (
             'Atomic Habits',
             'James Clear',
             'A clear framework for building good habits and breaking bad ones.',
-            'https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&w=900&q=80'
+            'https://covers.openlibrary.org/b/isbn/9780735211292-L.jpg?default=false'
         ),
         (
             'Deep Work',
             'Cal Newport',
             'Strategies for doing focused work in a distracted world.',
-            'https://images.unsplash.com/photo-1519682337058-a94d519337bc?auto=format&fit=crop&w=900&q=80'
+            'https://covers.openlibrary.org/b/isbn/9781455586691-L.jpg?default=false'
         ),
         (
             'Thinking, Fast and Slow',
             'Daniel Kahneman',
             'An exploration of judgment, bias, and human decision-making.',
-            'https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=900&q=80'
+            'https://covers.openlibrary.org/b/isbn/9780374275631-L.jpg?default=false'
         ),
         (
             'The Design of Everyday Things',
             'Don Norman',
             'A foundational book on usability, feedback, and product design.',
-            'https://images.unsplash.com/photo-1511108690759-009324a90311?auto=format&fit=crop&w=900&q=80'
+            'https://covers.openlibrary.org/b/isbn/9780465050659-L.jpg?default=false'
         ),
         (
             'Eloquent JavaScript',
             'Marijn Haverbeke',
             'A modern introduction to JavaScript and programming fundamentals.',
-            'https://images.unsplash.com/photo-1515879218367-8466d910aaa4?auto=format&fit=crop&w=900&q=80'
+            'https://covers.openlibrary.org/b/isbn/9781593279509-L.jpg?default=false'
         ),
         (
             'You Don''t Know JS Yet',
             'Kyle Simpson',
             'A deep dive into the language mechanics behind JavaScript.',
-            'https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=900&q=80'
+            NULL
         ),
         (
             'Designing Data-Intensive Applications',
             'Martin Kleppmann',
             'A thorough guide to data systems, tradeoffs, and distributed architecture.',
-            'https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=900&q=80'
+            'https://covers.openlibrary.org/b/isbn/9781449373320-L.jpg?default=false'
         ),
         (
             'The Psychology of Money',
             'Morgan Housel',
             'Short stories about behavior, risk, wealth, and long-term thinking.',
-            'https://images.unsplash.com/photo-1516972810927-80185027ca84?auto=format&fit=crop&w=900&q=80'
+            'https://covers.openlibrary.org/b/isbn/9780857197689-L.jpg?default=false'
         ),
         (
             'Hooked',
             'Nir Eyal',
             'A product framework for building habit-forming digital experiences.',
-            'https://images.unsplash.com/photo-1474932430478-367dbb6832c1?auto=format&fit=crop&w=900&q=80'
+            'https://covers.openlibrary.org/b/isbn/9781591847786-L.jpg?default=false'
         ),
         (
             'Sprint',
             'Jake Knapp, John Zeratsky & Braden Kowitz',
             'A five-day process for solving problems and testing ideas quickly.',
-            'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=900&q=80'
+            'https://covers.openlibrary.org/b/isbn/9781501121746-L.jpg?default=false'
         ),
         (
             'The Lean Startup',
             'Eric Ries',
             'A playbook for iterative product development and validated learning.',
-            'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=900&q=80'
+            'https://covers.openlibrary.org/b/isbn/9780307887894-L.jpg?default=false'
         ),
         (
             'Zero to One',
             'Peter Thiel',
             'A sharp, opinionated perspective on startups and creating new markets.',
-            'https://images.unsplash.com/photo-1496104679561-38b2f5ca8c73?auto=format&fit=crop&w=900&q=80'
+            'https://covers.openlibrary.org/b/isbn/9780804139298-L.jpg?default=false'
         ),
         (
             'The Almanack of Naval Ravikant',
             'Eric Jorgenson',
             'Collected wisdom on leverage, decision-making, wealth, and happiness.',
-            'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=900&q=80'
+            'https://covers.openlibrary.org/b/isbn/9781544514222-L.jpg?default=false'
         ),
         (
             'The Mom Test',
             'Rob Fitzpatrick',
             'A short guide to asking better customer research questions.',
-            'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?auto=format&fit=crop&w=900&q=80'
+            'https://covers.openlibrary.org/b/isbn/9781492180746-L.jpg?default=false'
         ),
         (
             'Make Time',
             'Jake Knapp & John Zeratsky',
             'Practical tactics for controlling attention and designing better days.',
-            'https://images.unsplash.com/photo-1474932430478-367dbb6832c1?auto=format&fit=crop&w=900&q=80'
+            'https://covers.openlibrary.org/b/isbn/9780525572428-L.jpg?default=false'
         ),
         (
             'The Phoenix Project',
             'Gene Kim, Kevin Behr & George Spafford',
             'A novel that explains DevOps, flow, and operational bottlenecks.',
-            'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=80'
+            'https://covers.openlibrary.org/b/isbn/9780988262591-L.jpg?default=false'
         ),
         (
             'Inspired',
             'Marty Cagan',
             'A guide to building product teams that create products customers love.',
-            'https://images.unsplash.com/photo-1516979187457-637abb4f9353?auto=format&fit=crop&w=900&q=80'
+            'https://covers.openlibrary.org/b/isbn/9781119387503-L.jpg?default=false'
         )
     RETURNING id, title
 )
@@ -136,7 +136,8 @@ INSERT INTO reviews (
     rating,
     summary,
     sentiment_score,
-    tags
+    tags,
+    ai_enrichment_status
 )
 SELECT
     inserted_books.id,
@@ -145,7 +146,9 @@ SELECT
     review_data.rating,
     review_data.summary,
     review_data.sentiment_score,
-    review_data.tags
+    review_data.tags,
+    -- These rows already have a summary, so no AI job will ever run for them.
+    'completed'
 FROM inserted_books
 JOIN (
     VALUES
