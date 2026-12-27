@@ -34,8 +34,13 @@ interface BookDetailProps {
 }
 
 const REVIEWS_PER_PAGE = 5;
-const REVIEW_ENRICHMENT_POLL_INTERVAL_MS = 5_000;
-const REVIEW_ENRICHMENT_POLL_TIMEOUT_MS = 60_000;
+// The worker retries a failed summary after 30s and again after 60s, so polling
+// has to outlast that. It slows down after the first 30s to stay well inside the
+// API's global rate limit (100 requests per 15 minutes by default).
+const REVIEW_ENRICHMENT_FAST_POLL_INTERVAL_MS = 5_000;
+const REVIEW_ENRICHMENT_SLOW_POLL_INTERVAL_MS = 15_000;
+const REVIEW_ENRICHMENT_FAST_POLL_PERIOD_MS = 30_000;
+const REVIEW_ENRICHMENT_POLL_TIMEOUT_MS = 5 * 60_000;
 const DEFAULT_REVIEW_PAGINATION: PaginationMeta = {
   page: 1,
   limit: REVIEWS_PER_PAGE,
@@ -44,6 +49,18 @@ const DEFAULT_REVIEW_PAGINATION: PaginationMeta = {
   hasNextPage: false,
   hasPreviousPage: false,
 };
+
+function getPendingReviewIds(reviews: ReviewModel[]) {
+  return reviews
+    .slice(0, REVIEWS_PER_PAGE)
+    .filter(
+      (review) =>
+        review.ai_enrichment_status === "pending" ||
+        review.ai_enrichment_status === "processing",
+    )
+    .map((review) => review.id)
+    .join(",");
+}
 
 export default function BookDetail({ bookId }: BookDetailProps) {
   const router = useRouter();
@@ -110,8 +127,6 @@ export default function BookDetail({ bookId }: BookDetailProps) {
       true,
     );
     setReviewsError(null);
-
-    return response.data.items ?? [];
   }, [applyReviewPage, bookId]);
 
   const fetchData = useCallback(async () => {
@@ -179,56 +194,45 @@ export default function BookDetail({ bookId }: BookDetailProps) {
     };
   }, [bookId, fetchData]);
 
-  useEffect(() => {
-    const shouldPoll =
-      !loading &&
-      !reviewsError &&
-      reviews
-        .slice(0, REVIEWS_PER_PAGE)
-        .some(
-          (review) =>
-            review.ai_enrichment_status === "pending" ||
-            review.ai_enrichment_status === "processing",
-        );
+  // A string rather than the array, so a refresh that changes nothing does not
+  // restart the effect below and reset its time limit.
+  const pendingReviewIds = getPendingReviewIds(reviews);
 
-    if (!shouldPoll) {
+  useEffect(() => {
+    if (loading || reviewsError || !pendingReviewIds) {
       return;
     }
 
     let cancelled = false;
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
-    const deadline = Date.now() + REVIEW_ENRICHMENT_POLL_TIMEOUT_MS;
+    const startedAt = Date.now();
 
-    const poll = async () => {
-      if (cancelled || Date.now() >= deadline) {
+    const scheduleNextPoll = () => {
+      const elapsed = Date.now() - startedAt;
+
+      if (cancelled || elapsed >= REVIEW_ENRICHMENT_POLL_TIMEOUT_MS) {
         return;
       }
 
-      try {
-        const firstPageReviews = await refreshFirstReviewPage();
-        const hasPendingReview = firstPageReviews.some(
-          (review) =>
-            review.ai_enrichment_status === "pending" ||
-            review.ai_enrichment_status === "processing",
-        );
-
-        if (!cancelled && hasPendingReview && Date.now() < deadline) {
-          timeoutId = setTimeout(() => {
-            void poll();
-          }, REVIEW_ENRICHMENT_POLL_INTERVAL_MS);
-        }
-      } catch {
-        if (!cancelled && Date.now() < deadline) {
-          timeoutId = setTimeout(() => {
-            void poll();
-          }, REVIEW_ENRICHMENT_POLL_INTERVAL_MS);
-        }
-      }
+      timeoutId = setTimeout(
+        () => void poll(),
+        elapsed < REVIEW_ENRICHMENT_FAST_POLL_PERIOD_MS
+          ? REVIEW_ENRICHMENT_FAST_POLL_INTERVAL_MS
+          : REVIEW_ENRICHMENT_SLOW_POLL_INTERVAL_MS,
+      );
     };
 
-    timeoutId = setTimeout(() => {
-      void poll();
-    }, REVIEW_ENRICHMENT_POLL_INTERVAL_MS);
+    const poll = async () => {
+      try {
+        await refreshFirstReviewPage();
+      } catch {
+        // Keep trying until the time limit; the reviews already shown stay put.
+      }
+
+      scheduleNextPoll();
+    };
+
+    scheduleNextPoll();
 
     return () => {
       cancelled = true;
@@ -237,7 +241,7 @@ export default function BookDetail({ bookId }: BookDetailProps) {
         clearTimeout(timeoutId);
       }
     };
-  }, [loading, refreshFirstReviewPage, reviews, reviewsError]);
+  }, [loading, pendingReviewIds, refreshFirstReviewPage, reviewsError]);
 
   if (loading) {
     return <BookDetailSkeleton />;
