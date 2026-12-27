@@ -12,7 +12,11 @@ export interface Book {
   cover_image_source?: CoverImageSource;
   owner_user_id?: number | null;
   created_at?: string;
+  average_rating?: number | null;
+  review_count?: number;
 }
+
+export type RatingDistribution = Record<1 | 2 | 3 | 4 | 5, number>;
 
 export interface BookDetail {
   id: number;
@@ -24,6 +28,9 @@ export interface BookDetail {
   cover_image_source: CoverImageSource;
   owner_user_id: number | null;
   created_at: string;
+  average_rating: number | null;
+  review_count: number;
+  rating_distribution: RatingDistribution;
 }
 
 export interface BookMutationData {
@@ -57,11 +64,14 @@ export interface Review {
 }
 
 // For getBooks (list of books only)
+export type BookSort = "newest" | "rating" | "title";
+
 export interface BooksQueryParams {
   page?: number;
   limit?: number;
   query?: string;
   scope?: "all" | "mine";
+  sort?: BookSort;
 }
 
 export type BooksListResponse = ApiResponse<PaginatedData<Book>>;
@@ -86,6 +96,7 @@ export async function getBooks(
       ...(params.scope && params.scope !== "all"
         ? { scope: params.scope }
         : {}),
+      ...(params.sort && params.sort !== "newest" ? { sort: params.sort } : {}),
     },
   });
 }

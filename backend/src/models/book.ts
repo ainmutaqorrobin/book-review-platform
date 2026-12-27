@@ -6,11 +6,26 @@ import {
   PaginatedData,
 } from "../utils/pagination";
 
+export const BOOK_SORT_OPTIONS = ["newest", "rating", "title"] as const;
+
+export type BookSort = (typeof BOOK_SORT_OPTIONS)[number];
+
+export const DEFAULT_BOOK_SORT: BookSort = "newest";
+
+// ORDER BY cannot be parameterised, so only these fixed clauses reach the SQL.
+const BOOK_SORT_CLAUSES: Record<BookSort, string> = {
+  newest: "b.created_at DESC, b.id DESC",
+  rating:
+    "r.average_rating DESC NULLS LAST, r.review_count DESC, b.created_at DESC, b.id DESC",
+  title: "LOWER(b.title) ASC, b.id ASC",
+};
+
 interface GetAllBooksOptions {
   page: number;
   limit: number;
   query?: string;
   ownerUserId?: number;
+  sort?: BookSort;
 }
 
 export const getAllBooks = async ({
@@ -18,6 +33,7 @@ export const getAllBooks = async ({
   limit,
   query,
   ownerUserId,
+  sort = DEFAULT_BOOK_SORT,
 }: GetAllBooksOptions): Promise<PaginatedData<Record<string, unknown>>> => {
   const trimmedQuery = query?.trim();
   const filters: string[] = [];
@@ -48,10 +64,17 @@ export const getAllBooks = async ({
   const offsetPosition = params.length + 2;
 
   const result = await pool.query(
-    `SELECT *
-     FROM books
+    `SELECT b.*, r.average_rating, r.review_count
+     FROM books b
+     LEFT JOIN LATERAL (
+       SELECT
+         ROUND(AVG(rating), 2)::float8 AS average_rating,
+         COUNT(*)::int AS review_count
+       FROM reviews
+       WHERE book_id = b.id
+     ) r ON true
      ${whereClause}
-     ORDER BY created_at DESC, id DESC
+     ORDER BY ${BOOK_SORT_CLAUSES[sort]}
      LIMIT $${limitPosition} OFFSET $${offsetPosition}`,
     [...params, pagination.limit, getPaginationOffset(pagination)],
   );
@@ -64,6 +87,34 @@ export const getAllBooks = async ({
 
 export const getBookById = async (id: number) => {
   const result = await pool.query("SELECT * FROM books WHERE id = $1", [id]);
+  return result.rows[0];
+};
+
+export const getBookWithRatings = async (id: number) => {
+  const result = await pool.query(
+    `SELECT
+       b.*,
+       r.average_rating,
+       r.review_count,
+       r.rating_distribution
+     FROM books b
+     LEFT JOIN LATERAL (
+       SELECT
+         ROUND(AVG(rating), 2)::float8 AS average_rating,
+         COUNT(*)::int AS review_count,
+         json_build_object(
+           '1', COUNT(*) FILTER (WHERE rating = 1),
+           '2', COUNT(*) FILTER (WHERE rating = 2),
+           '3', COUNT(*) FILTER (WHERE rating = 3),
+           '4', COUNT(*) FILTER (WHERE rating = 4),
+           '5', COUNT(*) FILTER (WHERE rating = 5)
+         ) AS rating_distribution
+       FROM reviews
+       WHERE book_id = b.id
+     ) r ON true
+     WHERE b.id = $1`,
+    [id],
+  );
   return result.rows[0];
 };
 

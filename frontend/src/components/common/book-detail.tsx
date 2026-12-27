@@ -1,28 +1,33 @@
 "use client";
 
 import { startTransition, useCallback, useEffect, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "../ui/skeleton";
 import {
-  deleteBook,
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
+import { PaginationMeta } from "@/lib/fetcher";
+import {
   getBookById,
   BookDetail as Model,
   Review as ReviewModel,
 } from "@/utils/api/books";
-import { PaginationMeta } from "@/lib/fetcher";
-import { FALLBACK_IMAGE } from "@/utils/const/image";
-import { formatDate } from "@/lib/format";
-import { shouldBypassImageOptimization } from "@/lib/image";
-import ConfirmationDialog from "./confirmation-dialog";
-import BackButton from "./back-button";
-import Review from "./review";
-import { useAuth } from "../providers/auth-provider";
 import { getReviews } from "@/utils/api/reviews";
+import BookActionsMenu from "./book-actions-menu";
+import BookCover from "./book-cover";
+import MessagePanel from "./message-panel";
+import { RatingStars } from "./rating-stars";
+import RatingSummary from "./rating-summary";
+import Review from "./review";
 
 interface BookDetailProps {
   bookId: number;
@@ -42,7 +47,6 @@ const DEFAULT_REVIEW_PAGINATION: PaginationMeta = {
 
 export default function BookDetail({ bookId }: BookDetailProps) {
   const router = useRouter();
-  const { isLoading: authLoading, role, user } = useAuth();
   const [book, setBook] = useState<Model | null>(null);
   const [reviews, setReviews] = useState<ReviewModel[]>([]);
   const [reviewPagination, setReviewPagination] = useState<PaginationMeta>(
@@ -236,47 +240,26 @@ export default function BookDetail({ bookId }: BookDetailProps) {
   }, [loading, refreshFirstReviewPage, reviews, reviewsError]);
 
   if (loading) {
-    return (
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-        <Skeleton className="h-16 rounded-[1.75rem]" />
-        <Skeleton className="h-[420px] rounded-[2rem]" />
-        <Skeleton className="h-52 rounded-[1.75rem]" />
-      </div>
-    );
+    return <BookDetailSkeleton />;
   }
 
   if (error || !book) {
     return (
-      <div className="mx-auto w-full max-w-5xl rounded-[1.75rem] border border-red-300/70 bg-red-50 px-5 py-6 text-red-700">
-        {error || "Book not found."}
-      </div>
+      <MessagePanel
+        title="This book did not load"
+        description={error || "It may have been deleted."}
+      >
+        <Button asChild>
+          <Link href="/books">Browse books</Link>
+        </Button>
+      </MessagePanel>
     );
   }
 
-  const {
-    id,
-    title,
-    author,
-    description,
-    cover_image_url,
-    owner_user_id,
-    created_at,
-  } = book;
-  const shouldBypassOptimization =
-    shouldBypassImageOptimization(cover_image_url);
-  const canManageBook =
-    !authLoading &&
-    (role === "admin" || (role === "user" && user?.id === owner_user_id));
+  const { id, title, author, description, average_rating, review_count } = book;
+  const hasRatings = average_rating !== null && review_count > 0;
 
-  const handleDelete = async () => {
-    const response = await deleteBook(id);
-
-    if (!response.success) {
-      toast.error(response.message || "Failed to delete book.");
-      return;
-    }
-
-    toast.success("Book deleted successfully.");
+  const handleDeleted = () => {
     router.push("/books");
     router.refresh();
   };
@@ -312,161 +295,149 @@ export default function BookDetail({ bookId }: BookDetailProps) {
   };
 
   return (
-    <section className="mx-auto flex w-full max-w-7xl flex-col gap-8">
-      <div className="flex flex-col gap-4 rounded-[1.75rem] border border-stone-900/10 bg-white/60 p-5 shadow-[0_18px_40px_rgba(64,38,24,0.08)] lg:flex-row lg:items-end lg:justify-between">
-        <div className="space-y-3">
-          <p className="text-xs uppercase tracking-[0.3em] text-stone-500">
-            Book Detail
-          </p>
-          <h1 className="font-[family-name:Georgia,serif] text-4xl leading-tight text-stone-900 sm:text-5xl">
+    <div>
+      <Breadcrumb>
+        <BreadcrumbList className="flex-nowrap">
+          <BreadcrumbItem>
+            <BreadcrumbLink asChild>
+              <Link href="/books" className="py-3">
+                Books
+              </Link>
+            </BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem className="min-w-0">
+            <BreadcrumbPage className="truncate">{title}</BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+
+      <section className="mt-4 grid gap-6 sm:grid-cols-[200px_1fr] sm:gap-10 lg:grid-cols-[280px_1fr]">
+        <BookCover
+          book={book}
+          alt={`Cover of ${title}`}
+          sizes="(min-width: 1024px) 280px, 200px"
+          className="max-w-40 sm:max-w-none"
+        />
+
+        <div className="min-w-0">
+          <h1 className="break-words font-serif text-3xl font-semibold leading-tight sm:text-4xl lg:text-5xl lg:leading-[1.1]">
             {title}
           </h1>
-          <p className="text-sm uppercase tracking-[0.14em] text-stone-600">
-            by {author}
-          </p>
-        </div>
+          <p className="mt-2 text-lg text-muted-foreground">{author}</p>
 
-        <div className="flex flex-wrap gap-3">
-          {canManageBook && (
-            <>
-              <Button
-                asChild
-                variant="outline"
-                className="h-10 rounded-full border-stone-300 bg-[#fffaf2] px-5 text-stone-700 hover:border-stone-500 hover:bg-white"
-              >
-                <Link href={`/books/${id}/edit`}>
-                  <Pencil aria-hidden="true" />
-                  Edit
-                </Link>
-              </Button>
-              <ConfirmationDialog
-                title={`Delete "${title}"?`}
-                description="This action cannot be undone."
-                actionText="Confirm Delete"
-                onConfirm={handleDelete}
-              >
-                <Button
-                  variant="destructive"
-                  className="h-10 rounded-full px-5"
-                >
-                  <Trash2 aria-hidden="true" />
-                  Delete
-                </Button>
-              </ConfirmationDialog>
-            </>
+          {hasRatings ? (
+            <a
+              href="#reviews"
+              className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-md outline-none hover:underline hover:underline-offset-4 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              <RatingStars value={average_rating} className="text-xl" />
+              <span className="sr-only">Rated</span>
+              <span className="font-semibold">{average_rating.toFixed(1)}</span>
+              <span className="text-muted-foreground">
+                {review_count} {review_count === 1 ? "review" : "reviews"}
+              </span>
+            </a>
+          ) : (
+            <p className="mt-3 flex min-h-11 items-center text-muted-foreground">
+              No reviews yet
+            </p>
           )}
-          <BackButton fallbackHref="/books" />
-        </div>
-      </div>
 
-      <div className="grid gap-6 lg:items-start lg:grid-cols-[0.85fr_1.15fr]">
-        <article className="overflow-hidden rounded-[2rem] border border-stone-900/10 bg-[#201814] text-stone-100 shadow-[0_24px_70px_rgba(42,26,18,0.24)] lg:sticky lg:top-24">
-          <div className="relative h-[420px]">
-            <Image
-              src={cover_image_url || FALLBACK_IMAGE}
-              alt={title}
-              fill
-              className="object-cover"
-              sizes="(max-width: 1024px) 100vw, 40vw"
-              unoptimized={shouldBypassOptimization}
+          <p className="mt-3 max-w-[65ch] whitespace-pre-line break-words leading-7">
+            {description || "No description yet."}
+          </p>
+
+          <div className="mt-6 flex items-center gap-3">
+            <Button asChild size="lg">
+              <Link href={`/books/${id}/review`}>Write a review</Link>
+            </Button>
+            <BookActionsMenu
+              book={book}
+              onDeleted={handleDeleted}
+              className="size-12"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#201814] via-[#201814]/10 to-transparent" />
           </div>
-          <div className="space-y-4 p-6">
-            <p className="text-[11px] uppercase tracking-[0.24em] text-stone-400">
-              Added {formatDate(created_at || "")}
-            </p>
-            <p className="text-sm leading-7 text-stone-300">
-              {description ||
-                "No description has been added for this book yet."}
-            </p>
-          </div>
-        </article>
+        </div>
+      </section>
 
-        <div className="space-y-6">
-          <article className="rounded-[2rem] border border-stone-900/10 bg-white/65 p-6 shadow-[0_18px_40px_rgba(64,38,24,0.08)]">
-            <p className="text-xs uppercase tracking-[0.28em] text-stone-500">
-              Editorial Note
-            </p>
-            <h2 className="mt-4 font-[family-name:Georgia,serif] text-3xl text-stone-900">
-              Why this title belongs on the shelf.
-            </h2>
-            <p className="mt-4 text-sm leading-7 text-stone-600">
-              Use this page to read the book’s description, revisit its review
-              history, and add your own perspective when it deserves one.
-            </p>
-          </article>
+      <section
+        id="reviews"
+        aria-labelledby="reviews-heading"
+        className="mt-14 scroll-mt-24 border-t pt-10"
+      >
+        <h2 id="reviews-heading" className="font-serif text-2xl font-semibold">
+          Reviews
+        </h2>
 
-          <div className="rounded-[2rem] border border-stone-900/10 bg-[#fffaf2]/88 p-6 shadow-[0_18px_40px_rgba(64,38,24,0.08)]">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="text-xs uppercase tracking-[0.28em] text-stone-500">
-                  Reader Responses
-                </p>
-                <h2 className="mt-2 font-[family-name:Georgia,serif] text-3xl text-stone-900">
-                  Reviews
-                </h2>
-                <p className="mt-2 text-sm text-stone-600">
-                  Showing {reviews.length} of {reviewPagination.totalItems}{" "}
-                  reviews
-                </p>
-              </div>
-              <Button
-                asChild
-                variant="outline"
-                className="h-11 rounded-full border-stone-300 bg-white px-5 text-stone-700 hover:border-stone-500 hover:bg-stone-50"
+        <div className="mt-6 grid gap-10 lg:grid-cols-[280px_1fr]">
+          {hasRatings && (
+            <div className="max-w-sm">
+              <RatingSummary
+                average={average_rating}
+                count={review_count}
+                distribution={book.rating_distribution}
+              />
+            </div>
+          )}
+
+          <div className={hasRatings ? "min-w-0" : "lg:col-span-2"}>
+            {reviewsError ? (
+              <MessagePanel
+                title="Reviews did not load"
+                description={reviewsError}
               >
-                <Link href={`/books/${id}/review`}>Add Review</Link>
-              </Button>
-            </div>
-
-            <div className="mt-6 space-y-4">
-              {reviewsError ? (
-                <div className="rounded-[1.5rem] border border-red-300/70 bg-red-50 px-5 py-4 text-sm text-red-700">
-                  {reviewsError}
-                </div>
-              ) : reviews.length === 0 ? (
-                <div className="rounded-[1.5rem] border border-stone-900/8 bg-white/60 px-5 py-8 text-center text-stone-600">
-                  <p className="font-[family-name:Georgia,serif] text-2xl text-stone-900">
-                    No reviews yet.
-                  </p>
-                  <p className="mt-2 text-sm leading-7">
-                    Be the first reader to add context to this title.
-                  </p>
-                </div>
-              ) : (
-                reviews.map((review: ReviewModel) => (
-                  <Review key={review.id} review={review} />
-                ))
-              )}
-            </div>
+                <Button variant="outline" onClick={() => void fetchData()}>
+                  Try again
+                </Button>
+              </MessagePanel>
+            ) : reviews.length === 0 ? (
+              <p className="text-muted-foreground">
+                Nobody has reviewed this book. If you have read it, yours can be
+                the first.
+              </p>
+            ) : (
+              <ul className="divide-y">
+                {reviews.map((review) => (
+                  <li key={review.id} className="py-8 first:pt-0">
+                    <Review review={review} />
+                  </li>
+                ))}
+              </ul>
+            )}
 
             {reviewPagination.hasNextPage && !reviewsError && (
-              <div className="mt-6 flex justify-center">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-11 rounded-full border-stone-300 bg-white px-5 text-stone-700 hover:border-stone-500 hover:bg-stone-50"
-                  disabled={loadingMoreReviews}
-                  onClick={handleLoadMoreReviews}
-                >
-                  {loadingMoreReviews ? (
-                    <>
-                      <Loader2
-                        aria-hidden="true"
-                        className="mr-2 h-4 w-4 animate-spin"
-                      />
-                      Loading More...
-                    </>
-                  ) : (
-                    "Load More Reviews"
-                  )}
-                </Button>
-              </div>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={loadingMoreReviews}
+                onClick={handleLoadMoreReviews}
+              >
+                {loadingMoreReviews && <Spinner />}
+                Show more reviews
+              </Button>
             )}
           </div>
         </div>
+      </section>
+    </div>
+  );
+}
+
+function BookDetailSkeleton() {
+  return (
+    <div role="status" aria-label="Loading book">
+      <Skeleton className="h-5 w-48" />
+      <div className="mt-7 grid gap-6 sm:grid-cols-[200px_1fr] sm:gap-10 lg:grid-cols-[280px_1fr]">
+        <Skeleton className="aspect-[2/3] max-w-40 rounded-cover sm:max-w-none" />
+        <div>
+          <Skeleton className="h-10 w-3/4" />
+          <Skeleton className="mt-4 h-6 w-1/3" />
+          <Skeleton className="mt-6 h-6 w-48" />
+          <Skeleton className="mt-6 h-20 w-full max-w-[65ch]" />
+          <Skeleton className="mt-6 h-12 w-40" />
+        </div>
       </div>
-    </section>
+    </div>
   );
 }

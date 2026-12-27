@@ -1,23 +1,29 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
-import { ImagePlus, Link2, Loader2, Upload, XCircle } from "lucide-react";
 import { toast } from "sonner";
+import BookCover from "@/components/common/book-cover";
+import MessagePanel from "@/components/common/message-panel";
+import PageHeader from "@/components/common/page-header";
+import { useAuth } from "@/components/providers/auth-provider";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import BackButton from "../common/back-button";
-import { useAuth } from "../providers/auth-provider";
+import { Input } from "@/components/ui/input";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
 import { createBook, getBookById, updateBook } from "@/utils/api/books";
 
 type CoverSourceOption = "none" | "url" | "upload";
@@ -45,37 +51,10 @@ const EMPTY_VALUES: BookFormData = {
   cover_file: null,
 };
 
-const fieldLabelClassName =
-  "mb-2 text-[11px] font-semibold uppercase tracking-[0.24em] text-stone-600";
-const fieldInputClassName =
-  "h-12 rounded-2xl border-stone-300/80 bg-white/85 px-4 shadow-none placeholder:text-stone-400 focus-visible:border-stone-500 focus-visible:ring-stone-500/20";
-const fieldTextareaClassName =
-  "min-h-36 rounded-[1.5rem] border-stone-300/80 bg-white/85 px-4 py-3 text-sm leading-7 shadow-none placeholder:text-stone-400 focus-visible:border-stone-500 focus-visible:ring-stone-500/20";
-
-const coverSourceOptions: Array<{
-  value: CoverSourceOption;
-  label: string;
-  description: string;
-  icon: typeof XCircle;
-}> = [
-  {
-    value: "none",
-    label: "No Cover",
-    description: "Save the book without any cover image.",
-    icon: XCircle,
-  },
-  {
-    value: "url",
-    label: "Image URL",
-    description: "Use a direct image link from another site.",
-    icon: Link2,
-  },
-  {
-    value: "upload",
-    label: "Upload Image",
-    description: "Choose an image file from your device.",
-    icon: Upload,
-  },
+const coverSourceOptions: Array<{ value: CoverSourceOption; label: string }> = [
+  { value: "none", label: "No image" },
+  { value: "url", label: "Link to an image" },
+  { value: "upload", label: "Upload an image" },
 ];
 
 function getCoverSourceOption(
@@ -160,6 +139,24 @@ export default function BookForm({ mode = "create", bookId }: BookFormProps) {
 
   const selectedCoverSource = watch("cover_source");
   const selectedCoverFile = watch("cover_file");
+  const [title, author, coverImageUrl] = watch([
+    "title",
+    "author",
+    "cover_image_url",
+  ]);
+  const [filePreviewUrl, setFilePreviewUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!selectedCoverFile) {
+      setFilePreviewUrl(null);
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(selectedCoverFile);
+    setFilePreviewUrl(objectUrl);
+
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [selectedCoverFile]);
 
   useEffect(() => {
     if (!isEditMode || !bookId) {
@@ -229,7 +226,7 @@ export default function BookForm({ mode = "create", bookId }: BookFormProps) {
     if (data.cover_source === "url" && trimmedCoverUrl.length === 0) {
       setError("cover_image_url", {
         type: "manual",
-        message: "Enter a direct image URL or choose another cover option.",
+        message: "Enter the image link, or choose another option.",
       });
       return;
     }
@@ -241,7 +238,7 @@ export default function BookForm({ mode = "create", bookId }: BookFormProps) {
     ) {
       setError("cover_file", {
         type: "manual",
-        message: "Choose an image file to upload.",
+        message: "Choose an image to upload.",
       });
       return;
     }
@@ -264,109 +261,79 @@ export default function BookForm({ mode = "create", bookId }: BookFormProps) {
       return;
     }
 
-    toast.success(
-      mode === "edit"
-        ? "Book updated successfully!"
-        : "Book created successfully!",
-    );
+    toast.success(mode === "edit" ? "Changes saved" : "Book added");
 
     router.replace(mode === "edit" && bookId ? `/books/${bookId}` : "/books");
     router.refresh();
   };
 
+  const hasExistingUpload =
+    existingCoverSource === "upload" && Boolean(existingCoverImageUrl);
+  const previewUrl = {
+    none: null,
+    url: coverImageUrl.trim(),
+    upload:
+      filePreviewUrl ?? (hasExistingUpload ? existingCoverImageUrl : null),
+  }[selectedCoverSource];
+
   if (isPageLoading || authLoading) {
     return (
-      <div className="mx-auto flex w-full max-w-3xl items-center gap-3 rounded-[1.75rem] border border-stone-900/10 bg-white/60 px-5 py-6 shadow-[0_18px_40px_rgba(64,38,24,0.08)]">
-        <Loader2
-          aria-hidden="true"
-          className="h-5 w-5 animate-spin text-stone-700"
-        />
-        <span aria-live="polite" className="text-sm text-stone-600">
-          Loading book form...
-        </span>
+      <div
+        role="status"
+        aria-label="Loading book"
+        className="mx-auto max-w-2xl space-y-6"
+      >
+        <Skeleton className="h-10 w-48" />
+        <Skeleton className="h-11" />
+        <Skeleton className="h-11" />
+        <Skeleton className="h-36" />
       </div>
     );
   }
 
   if (!canManageBook || formError) {
     return (
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 rounded-[2rem] border border-stone-900/10 bg-white/65 p-6 shadow-[0_18px_40px_rgba(64,38,24,0.08)]">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-xs uppercase tracking-[0.28em] text-stone-500">
-              Book Editor
-            </p>
-            <h1 className="mt-2 font-[family-name:Georgia,serif] text-4xl text-stone-900">
-              {mode === "edit" ? "Edit Book" : "Add New Book"}
-            </h1>
-          </div>
-          <BackButton fallbackHref={fallbackHref} />
-        </div>
-
-        <p className="rounded-[1.5rem] border border-red-300/70 bg-red-50 px-4 py-4 text-sm text-red-700">
-          {formError ||
-            `You do not have permission to ${
-              mode === "edit" ? "edit" : "create"
-            } a book.`}
-        </p>
-      </div>
+      <MessagePanel
+        title={
+          mode === "edit" ? "You cannot edit this book" : "You cannot add books"
+        }
+        description={
+          formError ||
+          (mode === "edit"
+            ? "Only the person who added it, or an administrator, can edit it."
+            : "Log in to add a book.")
+        }
+      >
+        <Button asChild>
+          <Link href={fallbackHref}>
+            {mode === "edit" ? "Back to the book" : "Browse books"}
+          </Link>
+        </Button>
+      </MessagePanel>
     );
   }
 
   return (
-    <section className="mx-auto flex w-full max-w-5xl flex-col gap-8 lg:grid lg:grid-cols-[0.72fr_1.28fr]">
-      <aside className="rounded-[2rem] border border-stone-900/10 bg-[#201814] p-8 text-stone-100 shadow-[0_24px_70px_rgba(42,26,18,0.24)]">
-        <p className="text-xs uppercase tracking-[0.3em] text-stone-400">
-          {mode === "edit" ? "Refine The Entry" : "Add To The Shelf"}
-        </p>
-        <h1 className="mt-5 font-[family-name:Georgia,serif] text-4xl leading-tight text-stone-50">
-          {mode === "edit"
-            ? "Update the book card with cleaner context."
-            : "Introduce a title with enough detail to invite attention."}
-        </h1>
-        <p className="mt-4 text-sm leading-7 text-stone-300">
-          Strong entries make the collection easier to scan. Keep the title,
-          author, and description sharp enough that another reader instantly
-          understands why the book belongs here.
-        </p>
-        <div className="mt-8">
-          <BackButton fallbackHref={fallbackHref} />
-        </div>
-      </aside>
+    <section className="mx-auto max-w-2xl">
+      <PageHeader title={mode === "edit" ? "Edit book" : "Add book"} />
 
-      <div className="rounded-[2rem] border border-stone-900/10 bg-[#fffaf2]/90 p-6 shadow-[0_20px_60px_rgba(64,38,24,0.1)] sm:p-8">
-        <div className="mb-8 space-y-2">
-          <p className="text-xs uppercase tracking-[0.28em] text-stone-500">
-            Book Details
-          </p>
-          <p className="text-sm leading-7 text-stone-600">
-            {mode === "edit"
-              ? "Update the metadata below and keep the record consistent."
-              : "Fill in the essentials so the book feels legible the moment it appears."}
-          </p>
-        </div>
-
-        <Form {...form}>
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <Form {...form}>
+        <form onSubmit={handleSubmit(onSubmit)} className="mt-8" noValidate>
+          <div className="space-y-5">
             <FormField
               control={form.control}
               name="title"
-              rules={{ required: "Title is required" }}
-              render={({ field, fieldState }) => (
+              rules={{
+                validate: (value) =>
+                  Boolean(value.trim()) || "Enter the title.",
+              }}
+              render={({ field }) => (
                 <FormItem>
-                  <FormLabel className={fieldLabelClassName}>
-                    Book Title
-                  </FormLabel>
+                  <FormLabel>Title</FormLabel>
                   <FormControl>
-                    <Input
-                      {...field}
-                      name="title"
-                      autoComplete="off"
-                      placeholder="Enter book title"
-                      className={fieldInputClassName}
-                    />
+                    <Input {...field} autoComplete="off" />
                   </FormControl>
-                  <FormMessage>{fieldState.error?.message}</FormMessage>
+                  <FormMessage />
                 </FormItem>
               )}
             />
@@ -374,20 +341,17 @@ export default function BookForm({ mode = "create", bookId }: BookFormProps) {
             <FormField
               control={form.control}
               name="author"
-              rules={{ required: "Author is required" }}
-              render={({ field, fieldState }) => (
+              rules={{
+                validate: (value) =>
+                  Boolean(value.trim()) || "Enter the author.",
+              }}
+              render={({ field }) => (
                 <FormItem>
-                  <FormLabel className={fieldLabelClassName}>Author</FormLabel>
+                  <FormLabel>Author</FormLabel>
                   <FormControl>
-                    <Input
-                      {...field}
-                      name="author"
-                      autoComplete="off"
-                      placeholder="Enter author name"
-                      className={fieldInputClassName}
-                    />
+                    <Input {...field} autoComplete="off" />
                   </FormControl>
-                  <FormMessage>{fieldState.error?.message}</FormMessage>
+                  <FormMessage />
                 </FormItem>
               )}
             />
@@ -397,201 +361,144 @@ export default function BookForm({ mode = "create", bookId }: BookFormProps) {
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className={fieldLabelClassName}>
+                  <FormLabel>
                     Description
+                    <span className="font-normal text-muted-foreground">
+                      optional
+                    </span>
                   </FormLabel>
                   <FormControl>
-                    <Textarea
-                      {...field}
-                      name="description"
-                      autoComplete="off"
-                      placeholder="Write a short summary, context, or longer description for the book"
-                      className={fieldTextareaClassName}
-                    />
+                    <Textarea {...field} autoComplete="off" />
                   </FormControl>
                 </FormItem>
               )}
             />
+          </div>
 
-            <FormField
-              control={form.control}
-              name="cover_source"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className={fieldLabelClassName}>
-                    Cover Source
-                  </FormLabel>
-                  <div className="grid gap-3 sm:grid-cols-3">
-                    {coverSourceOptions.map((option) => {
-                      const Icon = option.icon;
-                      const isActive = field.value === option.value;
+          <fieldset className="mt-10 border-t pt-8">
+            <legend className="float-left mb-4 w-full font-serif text-xl font-semibold">
+              Cover
+            </legend>
 
-                      return (
-                        <button
-                          key={option.value}
-                          type="button"
-                          onClick={() => {
-                            field.onChange(option.value);
-                            clearErrors(["cover_image_url", "cover_file"]);
-                          }}
-                          className={`rounded-[1.5rem] border px-4 py-4 text-left transition-[border-color,background-color,box-shadow] ${
-                            isActive
-                              ? "border-stone-900 bg-white shadow-[0_12px_30px_rgba(64,38,24,0.1)]"
-                              : "border-stone-300/80 bg-white/65 hover:border-stone-500"
-                          }`}
-                        >
-                          <div className="flex items-center gap-3">
-                            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f3e7d8] text-stone-800">
-                              <Icon aria-hidden="true" className="h-4 w-4" />
-                            </span>
-                            <div>
-                              <p className="text-sm font-medium text-stone-900">
-                                {option.label}
-                              </p>
-                              <p className="mt-1 text-xs leading-5 text-stone-600">
-                                {option.description}
-                              </p>
-                            </div>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </FormItem>
-              )}
-            />
+            <div className="clear-both grid gap-6 sm:grid-cols-[1fr_160px]">
+              <div className="min-w-0 space-y-5">
+                <FormField
+                  control={form.control}
+                  name="cover_source"
+                  render={({ field }) => (
+                    <FormItem>
+                      <RadioGroup
+                        value={field.value}
+                        aria-label="Cover image"
+                        className="gap-0"
+                        onValueChange={(value) => {
+                          field.onChange(value);
+                          clearErrors(["cover_image_url", "cover_file"]);
+                        }}
+                      >
+                        {coverSourceOptions.map((option) => (
+                          <label
+                            key={option.value}
+                            className="flex min-h-11 cursor-pointer items-center gap-3"
+                          >
+                            <RadioGroupItem value={option.value} />
+                            {option.label}
+                          </label>
+                        ))}
+                      </RadioGroup>
+                    </FormItem>
+                  )}
+                />
 
-            {selectedCoverSource === "url" && (
-              <FormField
-                control={form.control}
-                name="cover_image_url"
-                render={({ field, fieldState }) => (
-                  <FormItem>
-                    <FormLabel className={fieldLabelClassName}>
-                      Cover Image URL
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        type="url"
-                        inputMode="url"
-                        name="cover_image_url"
-                        autoComplete="off"
-                        placeholder="https://example.com/cover.jpg"
-                        className={fieldInputClassName}
-                      />
-                    </FormControl>
-                    <FormMessage>{fieldState.error?.message}</FormMessage>
-                  </FormItem>
-                )}
-              />
-            )}
-
-            {selectedCoverSource === "upload" && (
-              <FormField
-                control={form.control}
-                name="cover_file"
-                render={({ field, fieldState }) => (
-                  <FormItem>
-                    <FormLabel className={fieldLabelClassName}>
-                      Cover File
-                    </FormLabel>
-                    <FormControl>
-                      <div className="rounded-[1.5rem] border border-dashed border-stone-300/90 bg-white/80 p-4">
-                        <label className="block cursor-pointer rounded-[1.25rem] border border-stone-300/70 bg-[#fffaf2] p-4 transition-colors hover:border-stone-500 hover:bg-white">
+                {selectedCoverSource === "url" && (
+                  <FormField
+                    control={form.control}
+                    name="cover_image_url"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Image link</FormLabel>
+                        <FormControl>
                           <Input
+                            {...field}
+                            type="url"
+                            inputMode="url"
+                            autoComplete="off"
+                            placeholder="https://example.com/cover.jpg"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
+
+                {selectedCoverSource === "upload" && (
+                  <FormField
+                    control={form.control}
+                    name="cover_file"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Image file</FormLabel>
+                        <FormControl>
+                          <Input
+                            ref={field.ref}
                             name={field.name}
                             type="file"
                             accept="image/jpeg,image/png,image/webp"
-                            className="sr-only"
+                            onBlur={field.onBlur}
                             onChange={(event) => {
-                              const file = event.target.files?.[0] ?? null;
-                              field.onChange(file);
+                              field.onChange(event.target.files?.[0] ?? null);
                               clearErrors("cover_file");
                             }}
                           />
-
-                          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="space-y-1">
-                              <span className="flex items-center gap-2 text-sm font-medium text-stone-900">
-                                <ImagePlus
-                                  aria-hidden="true"
-                                  className="h-4 w-4"
-                                />
-                                Choose a cover image
-                              </span>
-                              <p className="text-xs leading-5 text-stone-600">
-                                JPEG, PNG, or WebP up to 5 MB
-                              </p>
-                            </div>
-
-                            <span className="inline-flex h-11 items-center justify-center rounded-full border border-stone-300 bg-white px-5 text-sm font-medium text-stone-800 shadow-[0_8px_20px_rgba(64,38,24,0.08)] transition-colors hover:border-stone-500">
-                              {selectedCoverFile
-                                ? "Choose Another File"
-                                : "Choose File"}
-                            </span>
-                          </div>
-                        </label>
-
-                        <div className="mt-4 flex flex-col gap-3 rounded-[1rem] border border-stone-200/80 bg-stone-50/80 px-4 py-3">
-                          <div className="flex flex-col gap-1 text-sm">
-                            <span className="font-medium text-stone-900">
-                              {selectedCoverFile
-                                ? selectedCoverFile.name
-                                : existingCoverSource === "upload" &&
-                                    existingCoverImageUrl
-                                  ? "Current uploaded cover will be kept"
-                                  : "No file selected"}
-                            </span>
-                            <span className="text-stone-600">
-                              {selectedCoverFile
-                                ? "This file will replace the current cover when you save."
-                                : existingCoverSource === "upload" &&
-                                    existingCoverImageUrl
-                                  ? "Choose a new file only if you want to replace it."
-                                  : "Select a file to upload a cover for this book."}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    </FormControl>
-                    <FormMessage>{fieldState.error?.message}</FormMessage>
-                  </FormItem>
+                        </FormControl>
+                        <FormDescription>
+                          JPEG, PNG or WebP, up to 5 MB.
+                          {hasExistingUpload &&
+                            !selectedCoverFile &&
+                            " The current image stays unless you choose a new one."}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 )}
-              />
-            )}
 
-            {selectedCoverSource === "none" && existingCoverImageUrl && (
-              <div className="rounded-[1.5rem] border border-amber-300/70 bg-amber-50 px-4 py-4 text-sm text-amber-800">
-                Saving with "No Cover" will remove the current cover from this
-                book.
+                {selectedCoverSource === "none" && (
+                  <p className="text-sm text-muted-foreground">
+                    {existingCoverImageUrl
+                      ? "Saving removes the current image. A cover is made from the title and author instead."
+                      : "A cover is made from the title and author."}
+                  </p>
+                )}
               </div>
-            )}
 
-            <div className="flex justify-end pt-3">
-              <Button
-                type="submit"
-                className="h-12 rounded-full bg-stone-900 px-6 text-stone-50 shadow-[0_12px_30px_rgba(42,26,18,0.18)] hover:bg-stone-800"
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? (
-                  <>
-                    <Loader2
-                      aria-hidden="true"
-                      className="mr-2 h-4 w-4 animate-spin"
-                    />
-                    Saving...
-                  </>
-                ) : mode === "edit" ? (
-                  "Update Book"
-                ) : (
-                  "Create Book"
-                )}
-              </Button>
+              <div className="order-first w-32 sm:order-none sm:w-40">
+                <BookCover
+                  book={{
+                    id: bookId,
+                    title,
+                    author,
+                    cover_image_url: previewUrl,
+                  }}
+                  alt="Cover preview"
+                  sizes="160px"
+                />
+              </div>
             </div>
-          </form>
-        </Form>
-      </div>
+          </fieldset>
+
+          <div className="mt-10 flex flex-wrap gap-3">
+            <Button type="submit" size="lg" disabled={isSubmitting}>
+              {isSubmitting && <Spinner />}
+              {mode === "edit" ? "Save changes" : "Add book"}
+            </Button>
+            <Button asChild variant="ghost" size="lg">
+              <Link href={fallbackHref}>Cancel</Link>
+            </Button>
+          </div>
+        </form>
+      </Form>
     </section>
   );
 }

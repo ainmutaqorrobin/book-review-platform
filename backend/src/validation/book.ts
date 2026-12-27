@@ -1,4 +1,5 @@
 import { body, param, query } from "express-validator";
+import { BOOK_SORT_OPTIONS } from "../models/book";
 import { createPaginationValidation } from "./pagination";
 
 function validateCoverUrl(value: unknown) {
@@ -43,6 +44,10 @@ export const getBooksValidation = [
     .optional()
     .isIn(["all", "mine"])
     .withMessage("Scope must be either all or mine"),
+  query("sort")
+    .optional()
+    .isIn([...BOOK_SORT_OPTIONS])
+    .withMessage(`Sort must be one of: ${BOOK_SORT_OPTIONS.join(", ")}`),
 ];
 
 export const getBookValidation = [

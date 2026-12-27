@@ -1,9 +1,12 @@
 import { Request, Response, NextFunction } from "express";
 import {
+  BookSort,
   createBook,
+  DEFAULT_BOOK_SORT,
   deleteBook,
   getAllBooks,
   getBookById,
+  getBookWithRatings,
   updateBook,
 } from "../models/book";
 import { sendResponse } from "../utils/responseHelper";
@@ -69,6 +72,8 @@ export const getBooks = async (
     const query =
       typeof req.query.query === "string" ? req.query.query.trim() : undefined;
     const scope = req.query.scope === "mine" ? "mine" : "all";
+    // getBooksValidation has already restricted this to a known option.
+    const sort = (req.query.sort as BookSort | undefined) ?? DEFAULT_BOOK_SORT;
 
     if (scope === "mine" && !req.user) {
       throw new AppError("Sign in to view your books", 401);
@@ -79,6 +84,7 @@ export const getBooks = async (
       limit,
       query,
       ownerUserId: scope === "mine" ? req.user?.userId : undefined,
+      sort,
     });
     const serializedBooks = {
       ...books,
@@ -103,7 +109,7 @@ export const getBook = async (
 ) => {
   try {
     const bookId = Number(req.params.bookId);
-    const book = await getBookById(bookId);
+    const book = await getBookWithRatings(bookId);
 
     if (!book) throw new NotFoundError(`Book with ID ${bookId} not found`);
 

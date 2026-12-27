@@ -1,25 +1,23 @@
-import "../globals.css";
 import { ReactNode } from "react";
-import { Metadata } from "next";
-import { AuthProvider } from "@/components/providers/auth-provider";
-import RootLayout from "@/components/landing-page/main-layout";
-interface RootLayoutProps {
-  children: ReactNode;
-}
+import SiteHeader from "@/components/layout/site-header";
 
-export const metadata: Metadata = {
-  title: "Book Review Platform",
-  description: "Discover and review books you love",
-  icons: {
-    icon: "/icon.svg",
-    shortcut: "/icon.svg",
-  },
-};
-
-export default function LayoutPage({ children }: RootLayoutProps) {
+export default function MainLayout({ children }: { children: ReactNode }) {
   return (
-    <AuthProvider>
-      <RootLayout>{children}</RootLayout>
-    </AuthProvider>
+    <>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[70] focus:rounded-md focus:bg-primary focus:px-4 focus:py-3 focus:text-primary-foreground"
+      >
+        Skip to main content
+      </a>
+      <SiteHeader />
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-7xl flex-1 px-4 pb-20 pt-8 outline-none sm:px-6 lg:px-8"
+      >
+        {children}
+      </main>
+    </>
   );
 }
