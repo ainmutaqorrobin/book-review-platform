@@ -13,7 +13,12 @@ import { AuthRouter } from "./routes/auth";
 import cookieParser from "cookie-parser";
 import { requestLogger } from "./middlewares/requestLogger";
 import { getAllowedOrigins } from "./config/env";
+import { TRUSTED_PROXIES } from "./config/trustedProxies";
 const app = express();
+
+// Makes req.ip the visitor's address, which the rate limits and logs rely on.
+app.set("trust proxy", TRUSTED_PROXIES);
+
 const allowedOrigins = getAllowedOrigins();
 
 const corsOptions: CorsOptions = {
