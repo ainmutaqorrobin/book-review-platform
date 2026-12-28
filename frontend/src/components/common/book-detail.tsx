@@ -163,6 +163,9 @@ export default function BookDetail({ bookId }: BookDetailProps) {
   }, [applyReviewPage, bookId]);
 
   useEffect(() => {
+    // Loading is meant to show again when the book changes, so the state update
+    // before the request is intended.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void fetchData();
   }, [fetchData]);
 
