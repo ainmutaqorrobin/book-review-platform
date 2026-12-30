@@ -131,7 +131,8 @@
       animation-delay: 0s !important;
     }
 
-    .summary-arrived {
+    .summary-arrived,
+    .summary-failed {
       animation-duration: 3s !important;
     }
   }
@@ -168,6 +169,10 @@
     animation: summary-arrived 3s ease-out;
   }
 
+  .summary-failed {
+    animation: summary-failed 3s ease-out;
+  }
+
   .summary-word {
     animation: summary-word 600ms ease-out backwards;
   }
@@ -198,6 +203,19 @@
   45% {
     border-color: var(--primary);
     background-color: color-mix(in oklab, var(--primary) 14%, transparent);
+  }
+}
+
+/* Neutral on purpose: the reader did nothing wrong and lost nothing. */
+@keyframes summary-failed {
+  0%,
+  45% {
+    border-color: var(--muted-foreground);
+    background-color: color-mix(
+      in oklab,
+      var(--muted-foreground) 16%,
+      transparent
+    );
   }
 }
 

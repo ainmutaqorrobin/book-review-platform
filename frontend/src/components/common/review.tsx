@@ -14,9 +14,15 @@ type ReviewProps = {
     | "tags"
     | "ai_enrichment_status"
   >;
+  isSummaryDelayed?: boolean;
+  onCheckSummary?: () => void;
 };
 
-export default function Review({ review }: ReviewProps) {
+export default function Review({
+  review,
+  isSummaryDelayed,
+  onCheckSummary,
+}: ReviewProps) {
   const { reviewer_name, text, rating, created_at, summary, tags } = review;
 
   return (
@@ -44,6 +50,8 @@ export default function Review({ review }: ReviewProps) {
         summary={summary}
         tags={tags}
         ai_enrichment_status={review.ai_enrichment_status}
+        isDelayed={isSummaryDelayed}
+        onCheckAgain={onCheckSummary}
       />
     </article>
   );

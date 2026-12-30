@@ -3,10 +3,18 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Review } from "@/utils/api/books";
 
-type AiSummaryProps = Pick<Review, "summary" | "tags" | "ai_enrichment_status">;
+type AiSummaryProps = Pick<
+  Review,
+  "summary" | "tags" | "ai_enrichment_status"
+> & {
+  /** The page is no longer checking whether a pending summary is ready. */
+  isDelayed?: boolean;
+  onCheckAgain?: () => void;
+};
 
 const WORD_STEP_MS = 45;
 // Long summaries reveal faster per word, so none takes longer than this.
@@ -27,6 +35,8 @@ export default function AiSummary({
   summary,
   tags,
   ai_enrichment_status,
+  isDelayed = false,
+  onCheckAgain,
 }: AiSummaryProps) {
   const status = ai_enrichment_status ?? "completed";
   const isPending = status === "pending" || status === "processing";
@@ -107,12 +117,27 @@ export default function AiSummary({
       {wasPending && (
         <p role="status" className="sr-only">
           {status === "completed" && "AI summary ready."}
-          {status === "failed" && "The AI summary is not available."}
+          {status === "failed" &&
+            "The AI summary could not be written. The review is saved."}
+          {isPending &&
+            isDelayed &&
+            "The AI summary is taking longer than usual."}
         </p>
       )}
 
       <div ref={containerRef}>
-        {showPending && (
+        {isPending && isDelayed && (
+          <div className="flex flex-wrap items-center gap-x-3 pt-3 text-sm text-muted-foreground">
+            <p>The AI summary is taking longer than usual.</p>
+            {onCheckAgain && (
+              <Button type="button" variant="outline" onClick={onCheckAgain}>
+                Check again
+              </Button>
+            )}
+          </div>
+        )}
+
+        {showPending && !(isPending && isDelayed) && (
           <div className="max-w-[70ch] pt-3">
             <div className="border-l-2 border-primary/40 pl-3 text-sm leading-6">
               <p className="summary-shimmer-text w-fit font-medium">
@@ -150,14 +175,18 @@ export default function AiSummary({
         )}
 
         {!showPending && status === "failed" && (
-          <p
-            className={cn(
-              "pt-3 text-sm text-muted-foreground",
-              animate && "animate-in fade-in duration-500",
-            )}
-          >
-            The AI summary is not available for this review.
-          </p>
+          <div className="max-w-[70ch] pt-3">
+            <p
+              className={cn(
+                "text-sm leading-6 text-muted-foreground",
+                animate && "summary-failed rounded-r-md border-l-2 pl-3",
+              )}
+            >
+              {animate
+                ? "The AI summary could not be written. The review itself is saved."
+                : "The AI summary is not available for this review."}
+            </p>
+          </div>
         )}
 
         {!showPending && status === "completed" && tags && tags.length > 0 && (
