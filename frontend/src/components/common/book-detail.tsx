@@ -200,9 +200,13 @@ export default function BookDetail({ bookId }: BookDetailProps) {
   // A string rather than the array, so a refresh that changes nothing does not
   // restart the effect below and reset its time limit.
   const pendingReviewIds = getPendingReviewIds(reviews);
+  // The pending reviews that polling gave up on, if any.
+  const [abandonedReviewIds, setAbandonedReviewIds] = useState("");
+  const hasStoppedPolling =
+    pendingReviewIds !== "" && abandonedReviewIds === pendingReviewIds;
 
   useEffect(() => {
-    if (loading || reviewsError || !pendingReviewIds) {
+    if (loading || reviewsError || !pendingReviewIds || hasStoppedPolling) {
       return;
     }
 
@@ -213,7 +217,12 @@ export default function BookDetail({ bookId }: BookDetailProps) {
     const scheduleNextPoll = () => {
       const elapsed = Date.now() - startedAt;
 
-      if (cancelled || elapsed >= REVIEW_ENRICHMENT_POLL_TIMEOUT_MS) {
+      if (cancelled) {
+        return;
+      }
+
+      if (elapsed >= REVIEW_ENRICHMENT_POLL_TIMEOUT_MS) {
+        setAbandonedReviewIds(pendingReviewIds);
         return;
       }
 
@@ -244,7 +253,19 @@ export default function BookDetail({ bookId }: BookDetailProps) {
         clearTimeout(timeoutId);
       }
     };
-  }, [loading, pendingReviewIds, refreshFirstReviewPage, reviewsError]);
+  }, [
+    hasStoppedPolling,
+    loading,
+    pendingReviewIds,
+    refreshFirstReviewPage,
+    reviewsError,
+  ]);
+
+  const handleCheckSummaries = () => {
+    setAbandonedReviewIds("");
+    // Polling restarts by itself, so a failed request here is tried again.
+    void refreshFirstReviewPage().catch(() => {});
+  };
 
   if (loading) {
     return <BookDetailSkeleton />;
@@ -405,9 +426,20 @@ export default function BookDetail({ bookId }: BookDetailProps) {
               </p>
             ) : (
               <ul className="divide-y">
-                {reviews.map((review) => (
+                {reviews.map((review, index) => (
                   <li key={review.id} className="py-8 first:pt-0">
-                    <Review review={review} />
+                    <Review
+                      review={review}
+                      // Only the first page of reviews is polled.
+                      isSummaryDelayed={
+                        hasStoppedPolling || index >= REVIEWS_PER_PAGE
+                      }
+                      onCheckSummary={
+                        index < REVIEWS_PER_PAGE
+                          ? handleCheckSummaries
+                          : undefined
+                      }
+                    />
                   </li>
                 ))}
               </ul>
